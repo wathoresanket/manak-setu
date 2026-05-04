@@ -1,0 +1,65 @@
+# ── Secrets ────────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Python ─────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
+.Python
+venv/
+.venv/
+env/
+pip-wheel-metadata/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# ── Jupyter ─────────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Large binary indexes (rebuild with build_indexes.py) ───────────────────────
+indexes/bm25_index.pkl
+indexes/tfidf_vectorizer.pkl
+indexes/tfidf_matrix.npz
+indexes/dense_index.faiss
+
+# Keep small metadata files that are cheap to re-generate
+# indexes/graph.json        ← tracked
+# indexes/pagerank.json     ← tracked
+# indexes/dense_model_name.txt ← tracked
+
+# ── Node / Frontend ────────────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+node_modules/
+.npm
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── OS / Editor ────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# ── Generated outputs (not source) ─────────────────────────────────────────────
+results.json
+ManakSetu_Presentation.pptx
+presentation.pdf
