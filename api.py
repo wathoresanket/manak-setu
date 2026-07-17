@@ -37,7 +37,7 @@ llm_module = None
 async def startup_event():
     global retriever, llm_module
     print("ManakSetu: Loading BIS retriever indexes...")
-    retriever = BISRetriever(index_dir="indexes", data_dir="data", use_reranker=False)
+    retriever = BISRetriever(index_dir="indexes", data_dir="data", use_reranker=True)
     print("ManakSetu: API ready.")
 
 class SearchRequest(BaseModel):

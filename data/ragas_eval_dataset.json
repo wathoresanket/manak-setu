@@ -1,0 +1,52 @@
+[
+  {
+    "id": "q01",
+    "question": "What BIS standard governs Ordinary Portland Cement used for general construction?",
+    "ground_truth": "IS 269 specifies the requirements for Ordinary Portland Cement (33 grade) used for general construction purposes in India. It covers chemical composition, physical requirements like fineness, setting time, and compressive strength."
+  },
+  {
+    "id": "q02",
+    "question": "Which IS standard should I follow for manufacturing fly ash bricks?",
+    "ground_truth": "IS 12894 covers fly ash-lime bricks (FAL-G bricks). It specifies dimensions, compressive strength, water absorption, and efflorescence requirements for bricks made using fly ash as a major raw material."
+  },
+  {
+    "id": "q03",
+    "question": "We are setting up a plant to manufacture hollow concrete blocks. Which BIS standard applies?",
+    "ground_truth": "IS 2185 Part 1 covers hollow and solid concrete masonry units (concrete blocks). It specifies the dimensions, compressive strength, water absorption, and other physical requirements for hollow concrete blocks used in building construction."
+  },
+  {
+    "id": "q04",
+    "question": "What standard applies to mild steel bars used as reinforcement in RCC construction?",
+    "ground_truth": "IS 432 Part 1 specifies the requirements for mild steel and medium tensile steel bars used as reinforcement in concrete. It covers chemical composition, tensile properties, elongation, and bend test requirements."
+  },
+  {
+    "id": "q05",
+    "question": "Which BIS standard covers Portland Pozzolana Cement made with fly ash?",
+    "ground_truth": "IS 1489 Part 1 covers Portland Pozzolana Cement (PPC) manufactured using fly ash as the pozzolanic material. It specifies chemical and physical requirements including compressive strength at 28 days."
+  },
+  {
+    "id": "q06",
+    "question": "What IS standard should I refer to for precast reinforced concrete pipes used in sewers?",
+    "ground_truth": "IS 458 specifies requirements for precast concrete pipes (with and without reinforcement) used for drainage, sewerage, and culverts. It covers dimensions, class designations (NP2, NP3, etc.), hydraulic test, and load test requirements."
+  },
+  {
+    "id": "q07",
+    "question": "Our company manufactures burnt clay bricks. Which BIS standard must we comply with?",
+    "ground_truth": "IS 1077 covers common burnt clay building bricks. It specifies the classification, dimensions, compressive strength, water absorption, and efflorescence requirements for burnt clay bricks used in general building construction."
+  },
+  {
+    "id": "q08",
+    "question": "What is the BIS standard for high strength deformed steel bars (TMT bars) used in concrete?",
+    "ground_truth": "IS 1786 specifies requirements for high strength deformed steel bars and wires for concrete reinforcement, commonly known as TMT (Thermo-Mechanically Treated) bars. It covers Fe415, Fe500, Fe550, and Fe600 grades with requirements for chemical composition, tensile strength, yield strength, and elongation."
+  },
+  {
+    "id": "q09",
+    "question": "Which standard covers coarse and fine aggregates used for concrete?",
+    "ground_truth": "IS 383 specifies requirements for coarse and fine aggregates obtained from natural sources for use in concrete. It covers grading, deleterious substances, flakiness and elongation index, and other physical and chemical properties of aggregates."
+  },
+  {
+    "id": "q10",
+    "question": "We produce ceramic glazed floor tiles. What BIS standard applies to our product?",
+    "ground_truth": "IS 13712 covers ceramic/vitrified tiles, specifying requirements for dimensions, surface quality, water absorption, breaking strength, and chemical resistance. For glazed ceramic wall and floor tiles specifically, IS 13755 may also be relevant."
+  }
+]

@@ -61,5 +61,11 @@ Thumbs.db
 
 # ── Generated outputs (not source) ─────────────────────────────────────────────
 results.json
+ragas_results.json
 ManakSetu_Presentation.pptx
 presentation.pdf
+
+# ── Large source PDFs (not needed for code review) ──────────────────────────────
+*.pdf
+data/dataset.pdf
+experiences.pdf

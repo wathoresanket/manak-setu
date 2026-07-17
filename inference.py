@@ -46,7 +46,7 @@ def run_inference(input_path: str, output_path: str) -> None:
 
     # Initialise retriever ONCE (load indexes + models into memory)
     print(f"Loading retriever (indexes from {INDEX_DIR})...")
-    retriever = BISRetriever(index_dir=INDEX_DIR, data_dir=DATA_DIR, use_reranker=False)
+    retriever = BISRetriever(index_dir=INDEX_DIR, data_dir=DATA_DIR, use_reranker=True)
     mode_parts = ["BM25", "TF-IDF"]
     if retriever.dense_available:
         mode_parts.append("Dense")

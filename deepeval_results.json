@@ -1,0 +1,133 @@
+{
+  "summary": {
+    "faithfulness": 1.0,
+    "answer_relevancy": 1.0,
+    "contextual_precision": 0.8,
+    "contextual_recall": 0.9,
+    "method": "Heuristic (no LLM judge \u2014 set GROQ_API_KEY for full DeepEval)"
+  },
+  "avg_latency_ms": 924.5,
+  "num_questions": 10,
+  "per_question": [
+    {
+      "id": "q01",
+      "question": "What BIS standard governs Ordinary Portland Cement used for general construction?",
+      "answer": "IS 269: 1989 \u2014 ORDINARY PORTLAND CEMENT, 33 GRADE. Covers the manufacture and chemical and a) Initial setting time Not less than physical",
+      "contexts": [
+        "IS 269: 1989 \u2014 ORDINARY PORTLAND CEMENT, 33 GRADE. Covers the manufacture and chemical and a) Initial setting time Not less than physical",
+        "IS 12269: 1987 \u2014 53 GRADE ORDINARY PORTLAND CEMENT. Manufacture, chemical and physical 3.2 Soundness \u2014 unaerated cement not more than 10 requirments of 53 Grade ordinary Portland cement. mm by \u2018Le Chatelier\u2019 method and 0.8 percent by autoclave method Note\u2014For certain specialized works, such as prestressed concrete and certain items of precast concret",
+        "IS 8112: 1989 \u2014 43 GRADE ORDINARY PORTLAND CEMENT. Manufacture, chemical and physical 3.3 Setting Time \u2014"
+      ],
+      "ground_truth": "IS 269 specifies the requirements for Ordinary Portland Cement (33 grade) used for general construction purposes in India. It covers chemical composition, physical requirements like fineness, setting time, and compressive strength.",
+      "latency_ms": 4800.8
+    },
+    {
+      "id": "q02",
+      "question": "Which IS standard should I follow for manufacturing fly ash bricks?",
+      "answer": "IS 13757: 1993 \u2014 BURNT CLAY FLY ASH BUILDING BRICKS. Requirement for classification, 4. Dimensions general quality, dimensions and physical",
+      "contexts": [
+        "IS 13757: 1993 \u2014 BURNT CLAY FLY ASH BUILDING BRICKS. Requirement for classification, 4. Dimensions general quality, dimensions and physical",
+        "IS 1489 (PART1): 1991 \u2014 PORTLAND POZZOLANA CEMENT PART 1 FLY ASH BASED. Covers the manufacture, physical and 4. Physical",
+        "IS 12894: 2002 \u2014 PULVERIZED FUEL ASH-LIME BRICKS."
+      ],
+      "ground_truth": "IS 12894 covers fly ash-lime bricks (FAL-G bricks). It specifies dimensions, compressive strength, water absorption, and efflorescence requirements for bricks made using fly ash as a major raw material.",
+      "latency_ms": 1136.9
+    },
+    {
+      "id": "q03",
+      "question": "We are setting up a plant to manufacture hollow concrete blocks. Which BIS standard applies?",
+      "answer": "IS 2185 (PART 2): 1983 \u2014 CONCRETE MASONRY UNITS PART 2 HOLLOW AND SOLID LIGHTWEIGHT CONCRETE BLOCKS. Covers the following lightweight concrete 3. Classification masonry building units which are used in the construction of load-bearing and non-load bearing walls: 3.1 Load bearing lightweight concrete ",
+      "contexts": [
+        "IS 2185 (PART 2): 1983 \u2014 CONCRETE MASONRY UNITS PART 2 HOLLOW AND SOLID LIGHTWEIGHT CONCRETE BLOCKS. Covers the following lightweight concrete 3. Classification masonry building units which are used in the construction of load-bearing and non-load bearing walls: 3.1 Load bearing lightweight concrete masonry units hollow (open and closed cavity) or solid shall conform a) Hollow (open and closed cavi",
+        "IS 2185 (PART 1): 1979 \u2014 CONCRETE MASONRY UNITS PART 1 HOLLOW AND SOLID CONCRETE BLOCKS.",
+        "IS 3115: 1992 \u2014 LIME BASED BLOCKS. Covers dimension, quality and strength 4.2 Tolerances\u2014 requirement of lime based blocks (both hollow and Length \u00b1 5 mm, Max solid) used for walls, internal partitions and filler walls. Width and Height \u00b1 3 mm, Max"
+      ],
+      "ground_truth": "IS 2185 Part 1 covers hollow and solid concrete masonry units (concrete blocks). It specifies the dimensions, compressive strength, water absorption, and other physical requirements for hollow concrete blocks used in building construction.",
+      "latency_ms": 858.0
+    },
+    {
+      "id": "q04",
+      "question": "What standard applies to mild steel bars used as reinforcement in RCC construction?",
+      "answer": "IS 432 (PART 1): 1982 \u2014 MILD STEEL AND MEDIUM TENSILE STEEL BARS AND HARD-DRAWN STEEL WIRE FOR CONCRETE REINFORCEMENT PART 1 MILD STEEL AND MEDIUM TENSILE STEEL BARS. ",
+      "contexts": [
+        "IS 432 (PART 1): 1982 \u2014 MILD STEEL AND MEDIUM TENSILE STEEL BARS AND HARD-DRAWN STEEL WIRE FOR CONCRETE REINFORCEMENT PART 1 MILD STEEL AND MEDIUM TENSILE STEEL BARS.",
+        "IS 432 (PARTII): 1982 \u2014 MILD STEEL AND MEDIUM TENSILE STEEL BARS AND HARD-DRAWN STEEL WIRE FOR CONCRETE REINFORCEMENT PART 2 HARD-DRAWN STEEL WIRE.",
+        "IS 1786: 1985 \u2014 PLAIN HIGH STRENGTH DEFORMED STEEL BARS AND WIRES FOR CONCRETE REINFORCEMENT."
+      ],
+      "ground_truth": "IS 432 Part 1 specifies the requirements for mild steel and medium tensile steel bars used as reinforcement in concrete. It covers chemical composition, tensile properties, elongation, and bend test requirements.",
+      "latency_ms": 627.0
+    },
+    {
+      "id": "q05",
+      "question": "Which BIS standard covers Portland Pozzolana Cement made with fly ash?",
+      "answer": "IS 1489 (PART1): 1991 \u2014 PORTLAND POZZOLANA CEMENT PART 1 FLY ASH BASED. Covers the manufacture, physical and 4. Physical",
+      "contexts": [
+        "IS 1489 (PART1): 1991 \u2014 PORTLAND POZZOLANA CEMENT PART 1 FLY ASH BASED. Covers the manufacture, physical and 4. Physical",
+        "IS 1489 (PART 2): 1991 \u2014 PORTLAND POZZOLANA CEMENT PART 2 CALCINED CLAY BASED. Manufacture, Physical and Chemical requriements of Portland- pozzolana cement 4 Physical",
+        "IS 13757: 1993 \u2014 BURNT CLAY FLY ASH BUILDING BRICKS. Requirement for classification, 4. Dimensions general quality, dimensions and physical"
+      ],
+      "ground_truth": "IS 1489 Part 1 covers Portland Pozzolana Cement (PPC) manufactured using fly ash as the pozzolanic material. It specifies chemical and physical requirements including compressive strength at 28 days.",
+      "latency_ms": 763.8
+    },
+    {
+      "id": "q06",
+      "question": "What IS standard should I refer to for precast reinforced concrete pipes used in sewers?",
+      "answer": "IS 458: 2003 \u2014 PRECAST CONCRETE PIPES (WITH AND WITHOUT REINFORCEMENT) \u2013 SPECIFICATION. ",
+      "contexts": [
+        "IS 458: 2003 \u2014 PRECAST CONCRETE PIPES (WITH AND WITHOUT REINFORCEMENT) \u2013 SPECIFICATION.",
+        "IS 14201: 1994 \u2014 PRECAST REINFORCED CONCRETE CHANNEL UNITS FOR CONSTRUCTION OF FLOORS AND ROOFS.",
+        "IS 14241: 1995 \u2014 PRECAST REINFORCED CONCRETE L\u2013PANEL FOR ROOFING."
+      ],
+      "ground_truth": "IS 458 specifies requirements for precast concrete pipes (with and without reinforcement) used for drainage, sewerage, and culverts. It covers dimensions, class designations (NP2, NP3, etc.), hydraulic test, and load test requirements.",
+      "latency_ms": 191.0
+    },
+    {
+      "id": "q07",
+      "question": "Our company manufactures burnt clay bricks. Which BIS standard must we comply with?",
+      "answer": "IS 1077: 1992 \u2014 COMMON BURNT CLAY BUILDING BRICKS. ",
+      "contexts": [
+        "IS 1077: 1992 \u2014 COMMON BURNT CLAY BUILDING BRICKS.",
+        "IS 2180: 1988 \u2014 HEAVY DUTY BURNT CLAY BUILDING BRICKS.",
+        "IS 13757: 1993 \u2014 BURNT CLAY FLY ASH BUILDING BRICKS. Requirement for classification, 4. Dimensions general quality, dimensions and physical"
+      ],
+      "ground_truth": "IS 1077 covers common burnt clay building bricks. It specifies the classification, dimensions, compressive strength, water absorption, and efflorescence requirements for burnt clay bricks used in general building construction.",
+      "latency_ms": 129.5
+    },
+    {
+      "id": "q08",
+      "question": "What is the BIS standard for high strength deformed steel bars (TMT bars) used in concrete?",
+      "answer": "IS 1786: 1985 \u2014 PLAIN HIGH STRENGTH DEFORMED STEEL BARS AND WIRES FOR CONCRETE REINFORCEMENT. ",
+      "contexts": [
+        "IS 1786: 1985 \u2014 PLAIN HIGH STRENGTH DEFORMED STEEL BARS AND WIRES FOR CONCRETE REINFORCEMENT.",
+        "IS 2090: 1983 \u2014 HIGH TENSILE STEEL BARS USED IN PRESTRESSED CONCRETE.",
+        "IS 1149: 1982 \u2014 HIGH TENSILE STEEL RIVETS BARS FOR STRUCTURAL PURPOSES. Requirement for high tensile steel rivet 5. Dimensional Tolerances : Shall be similar as bars in size up to 40 mm diameter for structural specified for IS 1148 : 1982*. purposes."
+      ],
+      "ground_truth": "IS 1786 specifies requirements for high strength deformed steel bars and wires for concrete reinforcement, commonly known as TMT (Thermo-Mechanically Treated) bars. It covers Fe415, Fe500, Fe550, and Fe600 grades with requirements for chemical composition, tensile strength, yield strength, and elongation.",
+      "latency_ms": 119.5
+    },
+    {
+      "id": "q09",
+      "question": "Which standard covers coarse and fine aggregates used for concrete?",
+      "answer": "IS 383: 1970 \u2014 COARSE AND FINE AGGREGATES FROM NATURAL SOURCES FOR CONCRETE. ",
+      "contexts": [
+        "IS 383: 1970 \u2014 COARSE AND FINE AGGREGATES FROM NATURAL SOURCES FOR CONCRETE.",
+        "IS 2686: 1977 \u2014 CINDER AS FINE AGGREGATES FOR USE IN LIME CONCRETE.",
+        "IS 3068: 1986 \u2014 BROKEN BRICK (BURNT CLAY) COARSE AGGREGATE FOR USE IN LIME CONCRETE."
+      ],
+      "ground_truth": "IS 383 specifies requirements for coarse and fine aggregates obtained from natural sources for use in concrete. It covers grading, deleterious substances, flakiness and elongation index, and other physical and chemical properties of aggregates.",
+      "latency_ms": 525.5
+    },
+    {
+      "id": "q10",
+      "question": "We produce ceramic glazed floor tiles. What BIS standard applies to our product?",
+      "answer": "IS 13753: 1993 \u2014 DUST\u2013 PRESSED CERAMIC TILES WITH WATER ABSORPTION OF E>10% GROUP B III. Specifies sizes, dimensional tolerances, 3.2 The most common non-modular nominal sizes in mechanical, physical and chemical",
+      "contexts": [
+        "IS 13753: 1993 \u2014 DUST\u2013 PRESSED CERAMIC TILES WITH WATER ABSORPTION OF E>10% GROUP B III. Specifies sizes, dimensional tolerances, 3.2 The most common non-modular nominal sizes in mechanical, physical and chemical",
+        "IS 13756: 1993 \u2014 DUST \u2013 PRESSED CERAMIC TILES WITH LOW WATER ABSORPTION OF E \u2264 3% GROUP B1. Specifies the sizes,dimensional 2.3 The thickness including profile on the visible face tolerances, mechanical, physical and chemical and on the rear side shall be specified by the",
+        "IS 4457: 1982 \u2014 CERAMIC UNGLAZED VITREOUS ACID RESISTING TILES."
+      ],
+      "ground_truth": "IS 13712 covers ceramic/vitrified tiles, specifying requirements for dimensions, surface quality, water absorption, breaking strength, and chemical resistance. For glazed ceramic wall and floor tiles specifically, IS 13755 may also be relevant.",
+      "latency_ms": 92.8
+    }
+  ]
+}

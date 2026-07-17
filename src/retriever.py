@@ -1,20 +1,21 @@
 """
-BIS RAG Retrieval Engine v2
-============================
+BIS RAG Retrieval Engine
+========================
 
-Architecture: Multi-Query 3-Way Hybrid Retrieval + Cross-Encoder Reranking
-           + PageRank Authority + Adaptive Query Routing
+How the pipeline works (3 stages):
 
-Pipeline per query:
-  1. Intent Classification → standard_lookup | product_desc | material_inquiry | compliance
-  2. Query Expansion → 4 targeted variants (synonyms, nouns, IS-number)
-  3. 3-Way Retrieval per variant → BM25 + TF-IDF + Dense (FAISS)
-     → Up to 12 ranked lists
-  4. Weighted RRF Fusion (weights adapt to query intent)
-  5. Cross-Encoder Reranking (ms-marco MiniLM) on top-20 candidates
-  6. PageRank Authority Boost from citation graph
-  7. Confidence Scoring from score distribution
-  8. Deduplication + Graph Expansion for related standards
+  Stage 1 — Query Understanding
+    Classify the user's intent (IS number lookup vs. product description vs. material query)
+    and expand the query into up to 4 targeted variants for better coverage.
+
+  Stage 2 — Hybrid Retrieval (Recall)
+    Run BM25 (keyword), TF-IDF (weighted bigrams), and FAISS dense embeddings
+    in parallel. Merge all ranked lists using Reciprocal Rank Fusion (RRF)
+    to get the top-20 candidate IS standards.
+
+  Stage 3 — Cross-Encoder Re-ranking (Precision)
+    Re-score the top-20 candidates using a cross-encoder (ms-marco-MiniLM-L-6-v2)
+    that jointly reads the query and each document together. Return the top-5.
 """
 
 from __future__ import annotations
@@ -149,8 +150,8 @@ INTENT_WEIGHTS: dict[str, dict[str, float]] = {
 
 class BISRetriever:
     """
-    Load-once retriever. Instantiate once, call .retrieve() per query.
-    Gracefully degrades if dense models are not available.
+    The main retrieval class. Load it once at startup, then call .retrieve() for each query.
+    Gracefully falls back to keyword-only retrieval if sentence-transformers / FAISS are not installed.
     """
 
     def __init__(
@@ -163,25 +164,25 @@ class BISRetriever:
         idx = Path(index_dir)
         dat = Path(data_dir)
 
-        # Standards
+        # Load all 561 IS standard records (the ground-truth corpus)
         with open(dat / "standards.json") as f:
             self.standards: list[dict] = json.load(f)
 
-        # BM25
+        # Load BM25 index — for fast keyword/exact-match retrieval
         with open(idx / "bm25_index.pkl", "rb") as f:
             self.bm25: BM25Okapi = pickle.load(f)
 
-        # TF-IDF
+        # Load TF-IDF index — for weighted bigram retrieval
         with open(idx / "tfidf_vectorizer.pkl", "rb") as f:
             self.tfidf = pickle.load(f)
         self.tfidf_matrix = load_npz(str(idx / "tfidf_matrix.npz"))
 
-        # Citation graph
+        # Load citation graph (which standards reference which others)
         with open(idx / "graph.json") as f:
             raw = json.load(f)
         self.graph: dict[int, list[int]] = {int(k): v for k, v in raw.items()}
 
-        # PageRank (optional)
+        # Load pre-computed PageRank authority scores (optional — used for tie-breaking)
         pr_path = idx / "pagerank.json"
         if pr_path.exists():
             with open(pr_path) as f:
@@ -190,7 +191,7 @@ class BISRetriever:
         else:
             self.pagerank = {i: 0.0 for i in range(len(self.standards))}
 
-        # Dense retrieval (optional)
+        # Load FAISS dense index + sentence transformer model (Stage 2 — semantic retrieval)
         self.dense_available = False
         self.dense_model = None
         self.dense_index = None
@@ -207,7 +208,8 @@ class BISRetriever:
                 except Exception as e:
                     print(f"  [warn] Dense retrieval unavailable: {e}")
 
-        # Cross-encoder reranker (optional)
+        # Load cross-encoder for Stage 3 re-ranking
+        # The cross-encoder reads (query, document) together — more accurate than bi-encoder alone
         self.reranker = None
         if use_reranker and DENSE_AVAILABLE:
             try:
@@ -215,21 +217,24 @@ class BISRetriever:
             except Exception as e:
                 print(f"  [warn] Cross-encoder unavailable: {e}")
 
-    # ------------------------------------------------------------------
-    # Individual retrievers
-    # ------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # Individual retrieval methods (each returns a ranked list of indexes)
+    # -----------------------------------------------------------------------
 
     def _bm25_retrieve(self, query: str, k: int) -> list[int]:
+        """Keyword retrieval — good at exact IS number matches like 'IS 269'."""
         tokens = re.sub(r"[^a-z0-9\s]", " ", query.lower()).split()
         scores = self.bm25.get_scores(tokens)
         return np.argsort(scores)[::-1][:k].tolist()
 
     def _tfidf_retrieve(self, query: str, k: int) -> list[int]:
+        """Weighted bigram retrieval — good at multi-word phrases like 'portland pozzolana cement'."""
         q_vec = self.tfidf.transform([query])
         sims = cosine_similarity(q_vec, self.tfidf_matrix).flatten()
         return np.argsort(sims)[::-1][:k].tolist()
 
     def _dense_retrieve(self, query: str, k: int) -> list[int]:
+        """Semantic retrieval via FAISS — good at paraphrases and concept-level matches."""
         if not self.dense_available:
             return []
         q_emb = self.dense_model.encode([query], normalize_embeddings=True).astype(np.float32)
@@ -237,7 +242,12 @@ class BISRetriever:
         return indices[0].tolist()
 
     def _cross_encoder_rerank(self, query: str, candidate_idxs: list[int], top_k: int = 10) -> list[tuple[int, float]]:
-        """Rerank candidates using cross-encoder. Returns [(idx, score), ...]."""
+        """
+        Stage 3 — Re-rank top candidates with a cross-encoder.
+        Unlike bi-encoders (which encode query and doc separately),
+        the cross-encoder reads the query and document together,
+        giving much more accurate relevance scores.
+        """
         if not self.reranker or not candidate_idxs:
             return [(idx, 0.0) for idx in candidate_idxs[:top_k]]
 
@@ -257,7 +267,11 @@ class BISRetriever:
 
     @staticmethod
     def _compute_confidence(fused: list[tuple[int, float]]) -> float:
-        """Confidence from score distribution: large gap between top-1 and rest = high confidence."""
+        """
+        Estimate how confident we are in the top result.
+        If the top-1 score is much higher than top-2, we're confident.
+        If scores are close together, confidence is lower.
+        """
         if len(fused) < 2:
             return 0.98
         top = fused[0][1]
@@ -275,70 +289,66 @@ class BISRetriever:
         else:
             return 0.52
 
-    # ------------------------------------------------------------------
-    # Main retrieval pipeline
-    # ------------------------------------------------------------------
+    # -----------------------------------------------------------------------
+    # Main retrieval pipeline — runs Stage 1, 2, and 3 in sequence
+    # -----------------------------------------------------------------------
 
     def retrieve(self, query: str, top_k: int = 5) -> dict:
         """
-        Full retrieval pipeline.
+        Run the full 3-stage pipeline for a single query.
 
-        Returns:
-            {
-                "query": str,
-                "intent": str,
-                "confidence": float,
-                "primary": [  # top-k standards
-                    {standard_id, title, category, scope, rank, score, references}
-                ],
-                "related": [  # graph-expanded related standards
-                    {standard_id, title, category, scope, hop, authority, reason}
-                ],
-            }
+        Returns a dict with:
+          - primary : top-k IS standards (ranked)
+          - related : additional standards cited by the top results
+          - intent  : what type of query we detected
+          - confidence : how certain we are about the top result
         """
-        intent = classify_intent(query)
+        # Stage 1 — understand the query
+        intent   = classify_intent(query)
         variants = expand_query(query)
-        weights = INTENT_WEIGHTS.get(intent, INTENT_WEIGHTS["material_inquiry"])
+        weights  = INTENT_WEIGHTS.get(intent, INTENT_WEIGHTS["material_inquiry"])
 
-        # --- Multi-method retrieval ---
+        # Stage 2 — hybrid retrieval: run BM25, TF-IDF, FAISS on each query variant
         tagged_lists: list[tuple[str, list[int]]] = []
         for v in variants:
-            tagged_lists.append(("bm25", self._bm25_retrieve(v, k=20)))
+            tagged_lists.append(("bm25",  self._bm25_retrieve(v,  k=20)))
             tagged_lists.append(("tfidf", self._tfidf_retrieve(v, k=20)))
             if self.dense_available:
                 tagged_lists.append(("dense", self._dense_retrieve(v, k=20)))
 
-        # --- Weighted RRF fusion ---
-        fused = _weighted_rrf(tagged_lists, weights)
+        # Merge all ranked lists into one using Reciprocal Rank Fusion (RRF)
+        fused      = _weighted_rrf(tagged_lists, weights)
         confidence = self._compute_confidence(fused)
 
-        # --- Cross-encoder reranking on top candidates ---
+        # Stage 3 — cross-encoder re-ranking on the top-20 candidates
         candidate_idxs = [idx for idx, _ in fused[:20]]
         if self.reranker:
             reranked = self._cross_encoder_rerank(query, candidate_idxs, top_k=20)
-            # Blend: 25% reranker, 75% RRF (RRF proven accurate; CE adds subtle semantic signal)
+            # Blend RRF score (75%) and cross-encoder score (25%)
+            # RRF handles lexical accuracy; cross-encoder adds semantic nuance
             rrf_scores = dict(fused[:20])
             blended: dict[int, float] = {}
-            ce_min = min(s for _, s in reranked)
+            ce_min   = min(s for _, s in reranked)
             ce_range = max(max(s for _, s in reranked) - ce_min, 1e-10)
-            rrf_max = max(fused[0][1], 1e-10)
+            rrf_max  = max(fused[0][1], 1e-10)
             for rank, (idx, ce_score) in enumerate(reranked):
                 rrf_norm = rrf_scores.get(idx, 0.0) / rrf_max
-                ce_norm = (ce_score - ce_min) / ce_range
+                ce_norm  = (ce_score - ce_min) / ce_range
                 blended[idx] = 0.25 * ce_norm + 0.75 * rrf_norm
             final_order = sorted(blended.items(), key=lambda x: x[1], reverse=True)
         else:
             final_order = fused
 
-        # --- PageRank authority boost (gentle: max 10% adjustment) ---
+        # Small authority bonus for standards cited by many others (PageRank)
+        # This only breaks ties — max 10% boost, never dominates the ranking
         boosted = []
         for idx, score in final_order:
             pr_bonus = self.pagerank.get(idx, 0.0) * 0.1 * score
             boosted.append((idx, score + pr_bonus))
         boosted.sort(key=lambda x: x[1], reverse=True)
 
-        # --- Deduplicate ---
-        seen = set()
+        # Remove any duplicates (same standard from different query variants)
+        seen   = set()
         deduped = []
         for idx, score in boosted:
             if idx not in seen:
@@ -346,34 +356,33 @@ class BISRetriever:
                 deduped.append((idx, score))
 
         primary_items = deduped[:top_k]
-        primary_idxs = [idx for idx, _ in primary_items]
-        score_map = dict(primary_items)
+        primary_idxs  = [idx for idx, _ in primary_items]
 
-        # --- Graph expansion for related standards ---
+        # Find related standards by following citation links from the top results
         from graph_analysis import get_compliance_gaps
         related = get_compliance_gaps(primary_idxs, self.graph, self.standards, self.pagerank)
 
-        # --- Format output ---
+        # Build the final output
         primary_results = []
         for rank, (idx, score) in enumerate(primary_items, 1):
             s = self.standards[idx]
             primary_results.append({
                 "standard_id": s["standard_id"],
-                "title": s["title"],
-                "category": s["category"],
-                "scope": s.get("scope", "")[:300],
-                "rank": rank,
-                "score": round(score, 6),
-                "authority": round(self.pagerank.get(idx, 0.0), 4),
-                "references": s.get("references", [])[:5],
+                "title":       s["title"],
+                "category":    s["category"],
+                "scope":       s.get("scope", "")[:300],
+                "rank":        rank,
+                "score":       round(score, 6),
+                "authority":   round(self.pagerank.get(idx, 0.0), 4),
+                "references":  s.get("references", [])[:5],
             })
 
         return {
-            "query": query,
-            "intent": intent,
+            "query":      query,
+            "intent":     intent,
             "confidence": round(confidence, 2),
-            "primary": primary_results,
-            "related": related,
+            "primary":    primary_results,
+            "related":    related,
         }
 
     def retrieve_simple(self, query: str, top_k: int = 5) -> list[str]:
