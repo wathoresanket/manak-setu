@@ -3,8 +3,6 @@ BIS SP 21 Ingestion Pipeline
 ============================
 Parses the SP 21 PDF into structured standard records and builds:
 1. BM25 index  (lexical / keyword retrieval)
-2. TF-IDF index (weighted term retrieval with bigrams)
-3. Cross-reference graph (standards that cite each other)
 
 Design decision: We parse EACH standard as ONE document.
 This is fundamentally better than page/token chunking because:
@@ -23,8 +21,6 @@ from pathlib import Path
 
 import pdfplumber
 from rank_bm25 import BM25Okapi
-from sklearn.feature_extraction.text import TfidfVectorizer
-from scipy.sparse import save_npz
 
 
 def extract_pages(pdf_path: str) -> list[dict]:
@@ -140,28 +136,6 @@ def make_rich_doc_text(s: dict) -> str:
     )
 
 
-def build_reference_graph(standards: list[dict]) -> dict:
-    id_to_idx: dict[str, int] = {}
-    for i, s in enumerate(standards):
-        key = s["standard_id"].replace(" ", "").lower()
-        id_to_idx[key] = i
-        nm = re.search(r"IS\s*(\d+)", s["standard_id"])
-        if nm:
-            id_to_idx[f"is{nm.group(1)}"] = i
-
-    graph: dict[int, set] = {i: set() for i in range(len(standards))}
-    for i, s in enumerate(standards):
-        for ref in s.get("references", []):
-            rk = ref.replace(" ", "").lower()
-            rnm = re.search(r"is\s*(\d+)", rk)
-            matched = id_to_idx.get(rk) or (
-                id_to_idx.get(f"is{rnm.group(1)}") if rnm else None
-            )
-            if matched is not None and matched != i:
-                graph[i].add(matched)
-                graph[matched].add(i)
-
-    return {i: list(v) for i, v in graph.items()}
 
 
 def build_indexes(standards: list[dict], output_dir: Path):
@@ -174,19 +148,7 @@ def build_indexes(standards: list[dict], output_dir: Path):
     with open(output_dir / "bm25_index.pkl", "wb") as f:
         pickle.dump(bm25, f)
 
-    # TF-IDF with bigrams
-    tfidf = TfidfVectorizer(ngram_range=(1, 2), max_features=30000, min_df=1, sublinear_tf=True)
-    matrix = tfidf.fit_transform(doc_texts)
-    save_npz(str(output_dir / "tfidf_matrix.npz"), matrix)
-    with open(output_dir / "tfidf_vectorizer.pkl", "wb") as f:
-        pickle.dump(tfidf, f)
-
-    # Graph
-    graph = build_reference_graph(standards)
-    with open(output_dir / "graph.json", "w") as f:
-        json.dump(graph, f)
-
-    return bm25, tfidf, matrix, graph
+    return bm25
 
 
 def main(pdf_path: str, output_dir: str = "indexes"):
@@ -205,7 +167,7 @@ def main(pdf_path: str, output_dir: str = "indexes"):
 
     print("Building indexes...")
     build_indexes(standards, out)
-    print("  BM25 + TF-IDF + Graph saved to", out)
+    print("  BM25 saved to", out)
     print("\n✅ Ingestion complete.")
 
 

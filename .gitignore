@@ -34,8 +34,6 @@ indexes/tfidf_matrix.npz
 indexes/dense_index.faiss
 
 # Keep small metadata files that are cheap to re-generate
-# indexes/graph.json        ← tracked
-# indexes/pagerank.json     ← tracked
 # indexes/dense_model_name.txt ← tracked
 
 # ── Node / Frontend ────────────────────────────────────────────────────────────
@@ -62,10 +60,9 @@ Thumbs.db
 # ── Generated outputs (not source) ─────────────────────────────────────────────
 results.json
 ragas_results.json
+deepeval_openai_results.json
+.deepeval/
 ManakSetu_Presentation.pptx
 presentation.pdf
+presentation.html
 
-# ── Large source PDFs (not needed for code review) ──────────────────────────────
-*.pdf
-data/dataset.pdf
-experiences.pdf

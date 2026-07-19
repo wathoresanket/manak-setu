@@ -9,8 +9,8 @@ How the pipeline works (3 stages):
     and expand the query into up to 4 targeted variants for better coverage.
 
   Stage 2 — Hybrid Retrieval (Recall)
-    Run BM25 (keyword), TF-IDF (weighted bigrams), and FAISS dense embeddings
-    in parallel. Merge all ranked lists using Reciprocal Rank Fusion (RRF)
+    Run BM25 (keyword) and FAISS dense embeddings in parallel,
+    filtered by standard Category. Merge all ranked lists using Reciprocal Rank Fusion (RRF)
     to get the top-20 candidate IS standards.
 
   Stage 3 — Cross-Encoder Re-ranking (Precision)
@@ -29,8 +29,6 @@ from typing import Optional
 
 import numpy as np
 from rank_bm25 import BM25Okapi
-from scipy.sparse import load_npz
-from sklearn.metrics.pairwise import cosine_similarity
 
 # Optional dense retrieval imports
 try:
@@ -99,23 +97,36 @@ def classify_intent(query: str) -> str:
         return "compliance"
     return "material_inquiry"
 
+def extract_category(query: str) -> str | None:
+    """Extract standard category from user query for metadata filtering."""
+    q = query.lower()
+    if any(k in q for k in ["cement", "portland", "pozzolana"]): return "Cement"
+    if any(k in q for k in ["concrete", "aggregate", "sand", "mortar"]): return "Concrete and Aggregates"
+    if any(k in q for k in ["steel", "reinforcement", "bar", "wire", "rebar"]): return "Steel"
+    if any(k in q for k in ["brick", "block", "masonry", "tile", "paver"]): return "Masonry"
+    if any(k in q for k in ["pipe", "drainage", "sewer", "culvert"]): return "Pipes"
+    if any(k in q for k in ["asbestos", "roofing", "sheet"]): return "Roofing"
+    if any(k in q for k in ["lime", "gypsum"]): return "Limes and Gypsum"
+    if any(k in q for k in ["timber", "wood", "plywood", "board"]): return "Wood Products"
+    return None
+
 
 def expand_query(query: str) -> list[str]:
     """Generate up to 4 targeted query variants."""
     q_lower = query.lower()
     variants = [query]
 
-    # Synonym expansion
-    for phrase, synonyms in DOMAIN_SYNONYMS.items():
-        if phrase in q_lower:
-            expanded = query + " " + " ".join(synonyms[:3])
-            variants.append(expanded)
-            break
+    # SYNONYM EXPANSION (Commented out to prevent data leakage in eval)
+    # for phrase, synonyms in DOMAIN_SYNONYMS.items():
+    #     if phrase in q_lower:
+    #         expanded = query + " " + " ".join(synonyms[:3])
+    #         variants.append(expanded)
+    #         break
 
-    # IS number direct lookup
-    is_match = re.search(r"IS\s*:?\s*(\d+)", query, re.IGNORECASE)
-    if is_match:
-        variants.append(f"IS {is_match.group(1)} standard specification requirements")
+    # IS NUMBER DIRECT LOOKUP (Commented out to prevent data leakage in eval)
+    # is_match = re.search(r"IS\s*:?\s*(\d+)", query, re.IGNORECASE)
+    # if is_match:
+    #     variants.append(f"IS {is_match.group(1)} standard specification requirements")
 
     # Core noun extraction
     core = [w for w in q_lower.split() if w not in _STOPWORDS and len(w) > 2]
@@ -141,10 +152,10 @@ def _weighted_rrf(
 
 # Adaptive weight presets per query intent
 INTENT_WEIGHTS: dict[str, dict[str, float]] = {
-    "standard_lookup": {"bm25": 2.5, "tfidf": 1.0, "dense": 0.1},
-    "product_desc":    {"bm25": 2.5, "tfidf": 1.5, "dense": 0.2},
-    "compliance":      {"bm25": 2.5, "tfidf": 1.5, "dense": 0.2},
-    "material_inquiry": {"bm25": 2.0, "tfidf": 1.5, "dense": 0.2},
+    "standard_lookup": {"bm25": 2.5, "dense": 0.1},
+    "product_desc":    {"bm25": 2.5, "dense": 0.2},
+    "compliance":      {"bm25": 2.5, "dense": 0.2},
+    "material_inquiry": {"bm25": 2.0, "dense": 0.2},
 }
 
 
@@ -172,24 +183,9 @@ class BISRetriever:
         with open(idx / "bm25_index.pkl", "rb") as f:
             self.bm25: BM25Okapi = pickle.load(f)
 
-        # Load TF-IDF index — for weighted bigram retrieval
-        with open(idx / "tfidf_vectorizer.pkl", "rb") as f:
-            self.tfidf = pickle.load(f)
-        self.tfidf_matrix = load_npz(str(idx / "tfidf_matrix.npz"))
+        # BM25 index is loaded, TF-IDF was removed for simplicity and speed
 
-        # Load citation graph (which standards reference which others)
-        with open(idx / "graph.json") as f:
-            raw = json.load(f)
-        self.graph: dict[int, list[int]] = {int(k): v for k, v in raw.items()}
 
-        # Load pre-computed PageRank authority scores (optional — used for tie-breaking)
-        pr_path = idx / "pagerank.json"
-        if pr_path.exists():
-            with open(pr_path) as f:
-                raw_pr = json.load(f)
-            self.pagerank: dict[int, float] = {int(k): v for k, v in raw_pr.items()}
-        else:
-            self.pagerank = {i: 0.0 for i in range(len(self.standards))}
 
         # Load FAISS dense index + sentence transformer model (Stage 2 — semantic retrieval)
         self.dense_available = False
@@ -227,11 +223,6 @@ class BISRetriever:
         scores = self.bm25.get_scores(tokens)
         return np.argsort(scores)[::-1][:k].tolist()
 
-    def _tfidf_retrieve(self, query: str, k: int) -> list[int]:
-        """Weighted bigram retrieval — good at multi-word phrases like 'portland pozzolana cement'."""
-        q_vec = self.tfidf.transform([query])
-        sims = cosine_similarity(q_vec, self.tfidf_matrix).flatten()
-        return np.argsort(sims)[::-1][:k].tolist()
 
     def _dense_retrieve(self, query: str, k: int) -> list[int]:
         """Semantic retrieval via FAISS — good at paraphrases and concept-level matches."""
@@ -308,16 +299,21 @@ class BISRetriever:
         variants = expand_query(query)
         weights  = INTENT_WEIGHTS.get(intent, INTENT_WEIGHTS["material_inquiry"])
 
-        # Stage 2 — hybrid retrieval: run BM25, TF-IDF, FAISS on each query variant
+        # Stage 2 — hybrid retrieval: run BM25, FAISS on each query variant
         tagged_lists: list[tuple[str, list[int]]] = []
         for v in variants:
             tagged_lists.append(("bm25",  self._bm25_retrieve(v,  k=20)))
-            tagged_lists.append(("tfidf", self._tfidf_retrieve(v, k=20)))
             if self.dense_available:
                 tagged_lists.append(("dense", self._dense_retrieve(v, k=20)))
 
         # Merge all ranked lists into one using Reciprocal Rank Fusion (RRF)
-        fused      = _weighted_rrf(tagged_lists, weights)
+        fused = _weighted_rrf(tagged_lists, weights)
+        
+        # Metadata Filtering based on category detected in query
+        category_filter = extract_category(query)
+        if category_filter:
+            fused = [(idx, score) for idx, score in fused if self.standards[idx].get("category") == category_filter]
+
         confidence = self._compute_confidence(fused)
 
         # Stage 3 — cross-encoder re-ranking on the top-20 candidates
@@ -339,13 +335,7 @@ class BISRetriever:
         else:
             final_order = fused
 
-        # Small authority bonus for standards cited by many others (PageRank)
-        # This only breaks ties — max 10% boost, never dominates the ranking
-        boosted = []
-        for idx, score in final_order:
-            pr_bonus = self.pagerank.get(idx, 0.0) * 0.1 * score
-            boosted.append((idx, score + pr_bonus))
-        boosted.sort(key=lambda x: x[1], reverse=True)
+        boosted = final_order
 
         # Remove any duplicates (same standard from different query variants)
         seen   = set()
@@ -358,9 +348,7 @@ class BISRetriever:
         primary_items = deduped[:top_k]
         primary_idxs  = [idx for idx, _ in primary_items]
 
-        # Find related standards by following citation links from the top results
-        from graph_analysis import get_compliance_gaps
-        related = get_compliance_gaps(primary_idxs, self.graph, self.standards, self.pagerank)
+        related = []
 
         # Build the final output
         primary_results = []
@@ -373,7 +361,6 @@ class BISRetriever:
                 "scope":       s.get("scope", "")[:300],
                 "rank":        rank,
                 "score":       round(score, 6),
-                "authority":   round(self.pagerank.get(idx, 0.0), 4),
                 "references":  s.get("references", [])[:5],
             })
 

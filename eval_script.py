@@ -16,6 +16,14 @@ def evaluate_results(results_file):
         print(f"Error reading results file: {e}")
         sys.exit(1)
 
+    try:
+        with open("data/public_test_set.json", "r") as f:
+            test_set = json.load(f)
+        expected_map = {item["id"]: item.get("expected_standards", []) for item in test_set}
+    except Exception as e:
+        print(f"Error reading test set: {e}")
+        expected_map = {}
+
     total_queries = len(data)
     if total_queries == 0:
         print("No queries found in the result file.")
@@ -26,8 +34,9 @@ def evaluate_results(results_file):
     total_latency = 0.0
 
     for item in data:
+        q_id = item.get("id")
         # Normalize expected and retrieved standards
-        expected = set(normalize_std(std) for std in item.get("expected_standards", []))
+        expected = set(normalize_std(std) for std in expected_map.get(q_id, []))
         retrieved = [normalize_std(std) for std in item.get("retrieved_standards", [])]
         latency = item.get("latency_seconds", 0.0)
 
